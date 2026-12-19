@@ -1,6 +1,15 @@
-
+{%- liquid
+  for product_option in closest.product.options_with_values
+    assign option_name = product_option.name | strip | downcase
+    if option_name == 'color' or option_name == 'colour' or option_name == '颜色' or option_name == '顏色'
+      assign color_option = product_option
+      break
+    endif
+  endfor
+-%}
 {% render 'product-media-gallery-content',
   media_presentation: block.settings.media_presentation,
+  color_option: color_option,
   block_settings: block.settings,
   block_id: block.id,
   block_shopify_attributes: block.shopify_attributes,

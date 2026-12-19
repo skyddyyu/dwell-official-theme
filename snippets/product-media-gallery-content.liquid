@@ -4,6 +4,7 @@
   Renders product media gallery for the closest product.
 
   @param {string} media_presentation - Either 'grid' or 'carousel'
+  @param {product_option} [color_option] - Color option for matching image ALT tags.
   @param {object} block_settings - Block settings object
   @param {string} block_id - Block ID for unique element IDs
   @param {string} block_shopify_attributes - Block shopify attributes
@@ -30,31 +31,29 @@
   assign gallery_media = selected_product.media
   assign hide_variants = block_settings.hide_variants
 
-  if block.type == '_product-media-gallery'
-    for product_option in selected_product.options_with_values
-      assign option_name = product_option.name | strip | downcase
-      if option_name == 'color' or option_name == 'colour' or option_name == '颜色' or option_name == '顏色'
-        assign selected_color_tag = product_option.selected_value | strip | downcase | prepend: '#'
-        assign color_tags = product_option.values | map: 'name' | join: '|#' | prepend: '#' | downcase | split: '|'
-        break
+  if color_option
+    for media in selected_product.media
+      if media.media_type != 'image' or media.alt == blank
+        continue
       endif
-    endfor
 
-    if color_tags != blank
-      for media in selected_product.media
-        if media.media_type != 'image' or media.alt == blank
-          continue
-        endif
+      assign media_tag = media.alt | strip | downcase
+      assign tag_prefix = media_tag | slice: 0
+      if tag_prefix != '#'
+        continue
+      endif
 
-        assign media_tag = media.alt | strip | downcase
-        if color_tags contains media_tag
+      for color_value in color_option.values
+        assign color_tag = color_value.name | strip | downcase | prepend: '#'
+        if media_tag == color_tag
           assign hide_variants = false
-          if media_tag != selected_color_tag
+          unless color_value.selected
             assign gallery_media = gallery_media | reject: 'id', media.id
-          endif
+          endunless
+          break
         endif
       endfor
-    endif
+    endfor
   endif
 
   if hide_variants
